@@ -53,10 +53,21 @@ Each new run creates a timestamped folder under `%USERPROFILE%\\AD3-Measurements
 
 This is a bench prototype. Identification uses electrical signatures and cannot recover a manufacturer part number. Resistor fit limits of 20 Ω to 50 kΩ and RC bounds of approximately 9–400 nF are software gates, not guaranteed accuracy ranges. The design targets common resistors and 100 nF ceramics. Lead resistance, contact quality, resistor tolerance, scope loading and noise affect estimates. High forward voltage LEDs can look open. A missing or ambiguous response is reported without forcing a part name.
 
+## Validation
+
+Measured against known parts on the bench (fill in from saved runs):
+
+| Part | Nominal | Measured | Error |
+| --- | --- | --- | --- |
+| Resistor | 1 kΩ | TBD | TBD |
+| Ceramic capacitor (104) | 100 nF | TBD | TBD |
+| Silicon diode | Vf ≈ 0.7 V | TBD | TBD |
+| 2N3904 | Ic at 1.25 V base drive | TBD | TBD |
+
 ## Development
 
 Run `py -m unittest -v` for offline checks. The fixtures cover both LED polarities, a weak LED knee, capacitance, saved runs, report generation and cleanup on failure. They do not establish physical accuracy.
 
 **Build-Windows.cmd** optionally builds a Windows executable using PyInstaller in a separate build environment. The resulting dist/AD3-Analyzer.exe still requires the WaveForms runtime. Source launch is available without building.
 
-The Python application was developed with ChatGPT using the Digilent WaveForms SDK, NumPy and Matplotlib. The [Arduino component tester](https://hackaday.io/project/198574-making-of-a-arduino-based-component-tester) inspired the single-socket workflow. This project uses an AD3 and PC with its own Python measurement implementation.
+Built with the Digilent WaveForms SDK, NumPy and Matplotlib. The [Arduino component tester](https://hackaday.io/project/198574-making-of-a-arduino-based-component-tester) inspired the single-socket workflow. This project uses an AD3 and PC with its own Python measurement implementation.
