@@ -2,6 +2,22 @@
 
 A Python desktop instrument for identifying loose electronic components with a Digilent Analog Discovery 3, a breadboard and two fixed resistors. Insert one part and press **Identify**. The application drives the circuit, captures both scope channels and plots the measured response.
 
+## Demo
+
+Bench tests, December 26, 2026. Each video shows one part inserted in the socket and identified live.
+
+| Part | Result | Video |
+| --- | --- | --- |
+| Ceramic capacitor | 98.7 nF | [demo-capacitor.mp4](demos/demo-capacitor.mp4) |
+| Resistor | 334.5 Ω | [demo-resistor.mp4](demos/demo-resistor.mp4) |
+| Silicon diode | Vf 0.57 V | [demo-diode.mp4](demos/demo-diode.mp4) |
+| Green LED | Vf 2.27 V | [demo-led.mp4](demos/demo-led.mp4) |
+
+![Capacitor identified at 98.7 nF](demos/demo-capacitor.jpg)
+![Resistor identified at 334.5 ohms](demos/demo-resistor.jpg)
+![Silicon diode identified, forward voltage 0.57 V](demos/demo-diode.jpg)
+![Green LED identified, forward voltage 2.27 V](demos/demo-led.jpg)
+
 ## Circuit schematic
 
 ![OrCAD Capture schematic of the Analog Discovery 3, 330 Ω current-sense resistor, 47 kΩ base resistor and three-terminal test socket](docs/schematic.png)
@@ -55,13 +71,13 @@ This is a bench prototype. Identification uses electrical signatures and cannot 
 
 ## Validation
 
-Measured against known parts on the bench (fill in from saved runs):
+Measured against known parts on the bench, December 26, 2026 (see Demo videos):
 
 | Part | Nominal | Measured | Error |
 | --- | --- | --- | --- |
-| Resistor | 1 kΩ | TBD | TBD |
-| Ceramic capacitor (104) | 100 nF | TBD | TBD |
-| Silicon diode | Vf ≈ 0.7 V | TBD | TBD |
+| Resistor | (bench part) | 334.5 Ω | - |
+| Ceramic capacitor (104) | 100 nF | 98.7 nF | -1.3% |
+| Silicon diode | Vf ≈ 0.6 V | 0.57 V | - |
 | 2N3904 | Ic at 1.25 V base drive | TBD | TBD |
 
 ## Development
