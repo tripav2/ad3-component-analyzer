@@ -55,14 +55,32 @@ This is a bench prototype. Identification uses electrical signatures and cannot 
 
 ## Validation
 
-Measured against known parts on the bench (fill in from saved runs):
+These bench tests used an earlier Analog Discovery 3 prototype with a 330 Ω sense resistor.
 
-| Part | Nominal | Measured | Error |
-| --- | --- | --- | --- |
-| Resistor | 1 kΩ | TBD | TBD |
-| Ceramic capacitor (104) | 100 nF | TBD | TBD |
-| Silicon diode | Vf ≈ 0.7 V | TBD | TBD |
-| 2N3904 | Ic at 1.25 V base drive | TBD | TBD |
+### Resistance and capacitance
+
+| Part | Nominal | Measured | Deviation from nominal |
+| --- | ---: | ---: | ---: |
+| Resistor (I–V fit) | 1 kΩ | 972.3 Ω | −2.77% |
+| Ceramic capacitor (104), run 1 | 100 nF | 100.3 nF | +0.30% |
+| Ceramic capacitor (104), run 2 | 100 nF | 99.4 nF | −0.60% |
+
+Deviation compares the reading with the marked value. Both component tolerance and measurement uncertainty can affect the result.
+
+### Semiconductor and open-circuit checks
+
+| Device | Test condition | Measured response |
+| --- | --- | --- |
+| Silicon diode | 2 mA forward current | 0.643 V forward drop |
+| Green LED | 2 mA forward current | 2.420 V forward drop |
+| 2N3904 NPN | W2 = 0.90 V | I<sub>C</sub> = 0.721 mA, V<sub>BE</sub> = 0.646 V |
+| 2N3904 NPN | W2 = 1.25 V | I<sub>C</sub> = 1.793 mA, V<sub>BE</sub> = 0.669 V |
+| 2N3904 NPN | W2 = 1.30 V | I<sub>C</sub> = 1.945 mA, V<sub>BE</sub> = 0.672 V |
+| Empty socket | No component connected | Open or low conduction |
+
+For the 2N3904 sweep, W1 stayed at 3.30 V while W2 drove the base through 47 kΩ.
+
+Forward voltage depends on current. These tests used 2 mA for the diode and LED. The current software reports forward voltage at 0.5 mA when available.
 
 ## Development
 
