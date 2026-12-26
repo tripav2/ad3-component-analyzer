@@ -2,26 +2,34 @@
 
 A Python desktop instrument for identifying loose electronic components with a Digilent Analog Discovery 3, a breadboard and two fixed resistors. Insert one part and press **Identify**. The application drives the circuit, captures both scope channels and plots the measured response.
 
-![Analyzer showing a simulated LED measurement](docs/preview.png)
+## Circuit schematic
 
-*Simulated LED example. Live measurements are saved locally.*
-
-Click the amber trace to inspect the nearest measured sample. On a step capture, **Show I–V** and **Show step** switch views. Cyan shows the source voltage during charging. The PDF and PNG reports keep a light background for printing.
+![OrCAD Capture schematic of the Analog Discovery 3, 330 Ω current-sense resistor, 47 kΩ base resistor and three-terminal test socket](docs/schematic.png)
 
 ## Run on Windows
 
-1. Extract the project. Keep the existing Socket 7 wiring or follow the [breadboard guide](docs/Wiring.pdf).
+1. Extract the project. If the tester is already wired, keep the existing connections. For a new build, follow the [breadboard wiring table](#breadboard-wiring).
 2. Use desktop Python with Tk, NumPy and Matplotlib, plus Digilent WaveForms with its runtime. If Socket 7 worked on this machine, the same setup should work. For a new Python setup, run `py -m pip install -r requirements.txt`.
 3. Unplug USB before inserting a loose, fully discharged component. Leave all external supplies, V± and DIO disconnected. Never attach a battery, powered board or polarized capacitor.
 4. Close WaveForms, connect the AD3, double-click **Start.cmd** and press **Identify**. Wait for the measurement to finish before disconnecting. Unplug USB before swapping parts.
 
 **Files** opens the current run folder. **Open run** loads a previously saved sweep.csv from this app or Socket 6 or 7. Keep step.csv beside it for capacitor analysis. Reopened data is labeled SAVED and reinterpreted using the current algorithm.
 
+Click the amber trace to inspect the nearest measured sample. On a step capture, **Show I–V** and **Show step** switch views. Cyan shows the source voltage during charging. The PDF and PNG reports keep a light background for printing.
+
+## Breadboard wiring
+
+Use the A–E side of the breadboard. Holes A through E in each numbered row share one connection. Leave both resistors installed when swapping components.
+
+| Row | AD3 leads | Fixed resistor | Socket |
+| --- | --- | --- | --- |
+| 5 | W1 at A5, 1+ at B5 | R1 (330 Ω) from C5 to C10 | — |
+| 6 | W2 at A6 | R2 (47 kΩ) from B6 to B11 | — |
+| 10 | 1− at A10, 2+ at B10 | R1 ends at C10 | E10 |
+| 11 | — | R2 ends at B11 | E11 |
+| 12 | 2− at A12, GND at B12 | — | E12 |
+
 ## Shared test socket
-
-![Two-resistor AD3 schematic](docs/schematic.png)
-
-[Printable schematic](docs/Schematic.pdf) · [Exact breadboard holes](docs/Wiring.pdf)
 
 | Part | Socket | Reported quantity |
 | --- | --- | --- |

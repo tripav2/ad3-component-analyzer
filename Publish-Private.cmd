@@ -11,7 +11,7 @@ echo The account above will receive a new PRIVATE repo called ad3-component-anal
 choice /M "Publish the project files and docs to that account"
 if errorlevel 2 exit /b
 git init -b main || goto fail
-git add -- Analyzer.py test_analyzer.py README.md requirements.txt Start.cmd Build-Windows.cmd Publish-Private.cmd .gitignore docs/Wiring.pdf docs/Schematic.pdf docs/schematic.png docs/preview.png || goto fail
+git add -- Analyzer.py test_analyzer.py README.md requirements.txt Start.cmd Build-Windows.cmd Publish-Private.cmd .gitignore docs/README.md docs/schematic.png || goto fail
 git -c user.name="AD3 Analyzer" -c user.email="analyzer@example.invalid" commit -m "Add AD3 analyzer, circuit diagrams and offline checks" || goto fail
 gh repo create ad3-component-analyzer --private --source=. --remote=origin --push || goto fail
 gh repo view --web
