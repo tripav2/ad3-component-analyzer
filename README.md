@@ -82,10 +82,4 @@ For the 2N3904 sweep, W1 stayed at 3.30 V while W2 drove the base through 47 kΩ
 
 Forward voltage depends on current. These tests used 2 mA for the diode and LED. The current software reports forward voltage at 0.5 mA when available.
 
-## Development
 
-Run `py -m unittest -v` for offline checks. The fixtures cover both LED polarities, a weak LED knee, capacitance, saved runs, report generation and cleanup on failure. They do not establish physical accuracy.
-
-**Build-Windows.cmd** optionally builds a Windows executable using PyInstaller in a separate build environment. The resulting dist/AD3-Analyzer.exe still requires the WaveForms runtime. Source launch is available without building.
-
-Built with the Digilent WaveForms SDK, NumPy and Matplotlib. The [Arduino component tester](https://hackaday.io/project/198574-making-of-a-arduino-based-component-tester) inspired the single-socket workflow. This project uses an AD3 and PC with its own Python measurement implementation.
