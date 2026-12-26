@@ -48,3 +48,18 @@ class AnalyzerTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 app.run(app.LIVE)
             device.return_value.shutdown.assert_called_once()
+
+    def test_instrument_panel(self):
+        from types import SimpleNamespace
+        fig=app.Figure(figsize=(12,7))
+        for case in app.CASES:
+            data=app.run(case)
+            cursor=app.panel(fig,data,'OFFLINE',0)
+            ax=fig.axes[0]
+            x,y=ax.transData.transform([0,0])
+            cursor(SimpleNamespace(inaxes=ax,x=x,y=y))
+            self.assertIn('X ',fig.texts[-1].get_text())
+            if data[2] is not None:
+                app.panel(fig,data,'OFFLINE',0,True)
+                self.assertEqual(fig.axes[0].get_xlabel(),'Voltage (V)')
+            self.assertEqual(len(fig.axes),1)

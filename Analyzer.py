@@ -406,18 +406,151 @@ def export(folder,data,stamp):
     for ext in ['png','pdf']:
         report.savefig(folder/('Report.'+ext),dpi=160)
 
+# The front panel uses the same signed sweep samples as the printable report.
+BG, FACE, GRID = '#161b20','#080d11','#36434a'
+AMBER, CYAN, WHITE, DIM = '#ffda50','#5fe0f2','#edf2f3','#aab9c2'
+MONO='DejaVu Sans Mono'
+
+def panel(fig, data, status, controls, sweep=False):
+    from matplotlib.ticker import AutoMinorLocator, MaxNLocator
+    for ax in list(fig.axes)[controls:]:
+        ax.remove()
+    fig.texts.clear()
+    fig.patches.clear()
+    fig.set_facecolor(BG)
+    scale=min(1,fig.get_figwidth()/11.7,fig.get_figheight()/6.8)
+    def text(x,y,msg,size=10,color=WHITE,bold=False,align='left',font=MONO):
+        return fig.text(x,y,msg,fontsize=size*scale,color=color,ha=align,
+                        fontfamily=font,weight='bold' if bold else 'normal')
+    def block(x,y,w,h,color):
+        fig.patches.append(Rectangle((x,y),w,h,transform=fig.transFigure,
+                                     color=color,zorder=-2,lw=0))
+    block(0,.904,1,.096,'#272f36')
+    block(.021,.929,.055,.046,AMBER)
+    text(.048,.939,'AD3',14,FACE,True,'center')
+    text(.092,.936,'COMPONENT ANALYZER',15,WHITE,True,font='DejaVu Sans')
+    text(.978,.94,status,10,CYAN,True,'right')
+    block(.715,.16,.265,.707,'#0d1217')
+    block(.715,.81,.265,.057,'#303b43')
+    text(.732,.829,'MEASUREMENT',10,WHITE,True)
+    kind,value,metric='READY','—','READOUT'
+    info=[]
+    xx=yy=None
+    trace='I–V SWEEP'
+    xlabel,ylabel='Voltage (V)','Current (mA)'
+    units=('V','mA')
+    has_step=False
+    details=[('R1','330 Ω'),('R2','47 kΩ'),('Two leads','E10 / E12'),('NPN C/B/E','10 / 11 / 12')]
+    if data is not None:
+        label,rows,step=data
+        kind,*info=[p.strip() for p in label.split('·')]
+        a=np.asarray(rows)
+        has_step=step is not None
+        if len(a)==4:
+            trace='BASE DRIVE'
+            xx,yy=a[1:,1],a[1:,5]
+            xlabel,ylabel='W2 drive (V)','Collector current (mA)'
+            value,metric=f'{yy[-1]:.3f} mA','COLLECTOR CURRENT'
+            details=[('W1','2.40 V'),('W2','1.25 V'),('Base R','47 kΩ'),('C / B / E','10 / 11 / 12')]
+        else:
+            xx,yy=a[5:-1,4:6].T
+            peak=f'{max(abs(yy)):.3f} mA'
+            details=[('Peak |I|',peak),('V min',f'{min(xx):.3f} V'),('V max',f'{max(xx):.3f} V'),('Samples',str(len(xx)))]
+            metric={'Resistor':'RESISTANCE','Capacitor':'CAPACITANCE','LED':'FORWARD VOLTAGE','Silicon diode':'FORWARD VOLTAGE'}.get(kind,'PEAK CURRENT')
+            value=info[0].split(' at ')[0] if info else peak
+            if len(info)>1:
+                pin=info[1].split()[-1]
+                details=[('At current',info[0].split(' at ')[1]),('Peak |I|',peak),('Anode (+)',pin),('Cathode (−)','E12' if pin=='E10' else 'E10')]
+            if has_step and not sweep:
+                trace='STEP RESPONSE'
+                xx,source,yy=step.T
+                xlabel,ylabel='Time (µs)','Voltage (V)'
+                units=('µs','V')
+                details=[('Step','0 → 2 V'),('R1','330 Ω'),('Sample rate','2 MS/s'),('Samples',str(len(xx)))]
+    elif status.startswith('MEASURING'):
+        kind='Acquiring'
+    elif status.startswith('STOPPED'):
+        kind='Stopped'
+    text(.732,.732,kind.upper(),min(19,257/len(kind)),WHITE,True)
+    text(.732,.646,metric,10,DIM)
+    text(.73,.548,value,min(30,277/len(value)),AMBER,True)
+    for j,(key,val) in enumerate(details):
+        y=.441-j*.079
+        block(.732,y+.045,.23,.0015,GRID)
+        text(.732,y,key,10,DIM)
+        text(.962,y,val,10.5,CYAN,True,'right')
+    text(.027,.834,trace,12,WHITE,True)
+    text(.686,.834,'DUT  ━━━',10,AMBER,True,'right')
+    if has_step and not sweep:
+        text(.58,.834,'W1  ┄┄┄',10,CYAN,True,'right')
+    ax=fig.add_axes([.091,.255,.59,.535],facecolor=FACE)
+    ax.set_axisbelow(True)
+    for edge in ax.spines.values():edge.set_color('#63757e')
+    ax.tick_params(colors=DIM,labelsize=9*scale,which='both')
+    ax.set_xlabel(xlabel,color=WHITE,size=10*scale)
+    ax.set_ylabel(ylabel,color=WHITE,size=10*scale)
+    for axis,n in [(ax.xaxis,10),(ax.yaxis,7)]:
+        axis.set_major_locator(MaxNLocator(n,steps=[1,2,2.5,5,10]))
+        axis.set_minor_locator(AutoMinorLocator(5))
+    ax.grid(color=GRID,lw=.65)
+    ax.grid(which='minor',color='#20292f',lw=.48,ls=':')
+    if xx is None:
+        ax.set(xlim=(-2.5,2.5),ylim=(-2,2))
+        ax.text(.5,.55,'Press IDENTIFY to acquire' if kind=='READY' else status.split('/')[0],
+                transform=ax.transAxes,ha='center',color=AMBER,fontfamily=MONO,fontsize=13*scale,
+                bbox=dict(facecolor=FACE,edgecolor='none',pad=7))
+    else:
+        if has_step and not sweep:
+            ax.plot(xx,source,'--',color=CYAN,lw=1.1)
+        ax.plot(xx,yy,color=AMBER,lw=1.65,marker='.' if len(xx)<100 else None,ms=5)
+        ax.margins(x=.05,y=.1)
+    ax.axhline(0,color='#71838d',lw=.8,zorder=1.6)
+    ax.axvline(0,color='#71838d',lw=.8,zorder=1.6)
+    block(0,.115,1,.002,'#414c52')
+    text(.026,.134,'Unplug USB before swapping parts. Use loose, discharged components only.',9,DIM)
+    readout=text(.975,.134,'Click trace for X / Y' if data else 'E10 + E12   /   TWO LEADS',9,CYAN,align='right')
+    dot,=ax.plot([],[],marker='o',mec=WHITE,mfc=FACE,ms=8,ls='none')
+    def cursor(event):
+        if xx is None or event.inaxes!=ax:return
+        xy=ax.transData.transform(np.column_stack([xx,yy]))
+        k=np.argmin(np.sum((xy-[event.x,event.y])**2,axis=1))
+        dot.set_data([xx[k]],[yy[k]])
+        readout.set_text(f'X {xx[k]:.3f} {units[0]}    Y {yy[k]:.3f} {units[1]}')
+        fig.canvas.draw_idle()
+    return cursor
+
+
 def gui():
     from tkinter import filedialog,messagebox
     import os
-    fig=plt.figure(figsize=(11,6.6))
-    fig.canvas.manager.set_window_title('AD3 Component Analyzer  |  1.0')
+    fig=plt.figure(figsize=(12,7))
+    fig.canvas.manager.set_window_title('AD3 Component Analyzer  |  1.1')
     buttons=[]
     pool=ThreadPoolExecutor(max_workers=1)
     job=None
     folder=ROOT
     timer=fig.canvas.new_timer(interval=150)
+    current=None
+    source='READY'
+    sweep=False
+    cursor=None
+    def refresh(*_):
+        nonlocal cursor
+        cursor=panel(fig,current,source,len(buttons),sweep)
+        can_switch=current is not None and current[2] is not None
+        buttons[1].label.set_text(('SHOW STEP' if sweep else 'SHOW I–V') if can_switch else 'TRACE')
+        buttons[1].label.set_color(WHITE if can_switch else '#859299')
+        for b in buttons:b.label.set_fontsize(11*min(1,fig.get_figwidth()/11.7))
+        fig.canvas.draw_idle()
+    def toggle(event):
+        nonlocal sweep
+        if current is not None and current[2] is not None:
+            sweep=not sweep
+            refresh()
     def show(data,status):
-        dashboard(fig,data,status,len(buttons))
+        nonlocal current,source,sweep
+        current,source,sweep=data,status,False
+        refresh()
         fig.canvas.draw_idle()
     def finish():
         nonlocal job,folder
@@ -438,12 +571,12 @@ def gui():
                 messagebox.showerror('Could not save all files',str(e))
         finally:
             job=None
-            buttons[0].label.set_text('Identify')
+            buttons[0].label.set_text('IDENTIFY')
             fig.canvas.draw_idle()
     def start(event):
         nonlocal job
         if job is not None:return
-        buttons[0].label.set_text('Reading…')
+        buttons[0].label.set_text('READING…')
         show(None,'MEASURING    /    DO NOT MOVE THE PART')
         job=pool.submit(run,LIVE)
         timer.start()
@@ -463,11 +596,15 @@ def gui():
             folder.mkdir(exist_ok=True,parents=True)
             os.startfile(folder)
         except Exception as e:messagebox.showerror('Results folder',str(e))
-    for x,w,label,fn in [(.794,.162,'Identify',start),(.643,.135,'Open run',history),(.51,.118,'Files',files)]:
-        btn=Button(fig.add_axes([x,.892,w,.079]),label,color='#75e2c6' if not buttons else '#dcebf0',hovercolor='#a9f1dd')
+    for x,w,label,fn in [(.715,.265,'IDENTIFY',start),(.482,.202,'TRACE',toggle),(.024,.207,'OPEN RUN',history),(.253,.207,'FILES',files)]:
+        btn=Button(fig.add_axes([x,.022,w,.071]),label,color=AMBER if not buttons else '#333e47',hovercolor='#ffe785' if not buttons else '#475966')
+        btn.label.set_color(WHITE if buttons else FACE)
+        btn.label.set_family(MONO)
         btn.label.set_weight('bold')
         btn.on_clicked(fn)
         buttons.append(btn)
+    fig.canvas.mpl_connect('button_press_event',lambda e:cursor(e) if cursor else None)
+    fig.canvas.mpl_connect('resize_event',refresh)
     timer.add_callback(finish)
     show(None,'READY')
     plt.show()

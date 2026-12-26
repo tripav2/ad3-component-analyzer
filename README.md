@@ -6,6 +6,8 @@ A Python desktop instrument for identifying loose electronic components with a D
 
 *Simulated LED example. Live measurements are saved locally.*
 
+Click the amber trace to inspect the nearest measured sample. On a step capture, **Show I–V** and **Show step** switch views. Cyan shows the source voltage during charging. The PDF and PNG reports keep a light background for printing.
+
 ## Run on Windows
 
 1. Extract the project. Keep the existing Socket 7 wiring or follow the [breadboard guide](docs/Wiring.pdf).
