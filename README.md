@@ -1,2 +1,52 @@
-# ad3-component-analyzer
-Identify and measure electronic components with Python and an Analog Discovery 3. Includes I–V plots, capacitor charging curves, wiring diagrams and automatic PDF reports.
+# AD3 Component Analyzer
+
+A Python desktop instrument for identifying loose electronic components with a Digilent Analog Discovery 3, a breadboard and two fixed resistors. Insert one part and press **Identify**. The application drives the circuit, captures both scope channels and plots the measured response.
+
+![Analyzer showing a simulated LED measurement](docs/preview.png)
+
+*Simulated LED example. Live measurements are saved locally.*
+
+## Run on Windows
+
+1. Extract the project. Keep the existing Socket 7 wiring or follow the [breadboard guide](docs/Wiring.pdf).
+2. Use desktop Python with Tk, NumPy and Matplotlib, plus Digilent WaveForms with its runtime. If Socket 7 worked on this machine, the same setup should work. For a new Python setup, run `py -m pip install -r requirements.txt`.
+3. Unplug USB before inserting a loose, fully discharged component. Leave all external supplies, V± and DIO disconnected. Never attach a battery, powered board or polarized capacitor.
+4. Close WaveForms, connect the AD3, double-click **Start.cmd** and press **Identify**. Wait for the measurement to finish before disconnecting. Unplug USB before swapping parts.
+
+**Files** opens the current run folder. **Open run** loads a previously saved sweep.csv from this app or Socket 6 or 7. Keep step.csv beside it for capacitor analysis. Reopened data is labeled SAVED and reinterpreted using the current algorithm.
+
+## Shared test socket
+
+![Two-resistor AD3 schematic](docs/schematic.png)
+
+[Printable schematic](docs/Schematic.pdf) · [Exact breadboard holes](docs/Wiring.pdf)
+
+| Part | Socket | Reported quantity |
+| --- | --- | --- |
+| Resistor | E10 and E12 | Resistance from a linear fit |
+| 104 ceramic capacitor | E10 and E12 | Capacitance from the charging curve |
+| Silicon signal diode or low forward voltage LED | E10 and E12, either orientation | Forward voltage, measurement current and polarity |
+| 2N3904 NPN | E10 collector, E11 base, E12 emitter | Collector current at 1.25 V base drive through 47 kΩ |
+
+For two leads, leave E11 empty. E12 is ground. Verify that a diode or LED can tolerate 2.4 V reverse bias. Check the package pinout before inserting a transistor.
+
+## Measurement method
+
+- W1 drives the component through 330 Ω. CH1 measures the voltage drop across that resistor. CH2 measures the voltage across the component. A zero reading compensates for offsets. Current is the corrected CH1 voltage divided by 330 Ω.
+- W2 varies the drive through 47 kΩ to check for collector current controlled by the centre terminal. An NPN result uses three drive settings. The analyzer assumes a known pinout and does not measure gain.
+- For two leads, the program sweeps W1 from −2.4 to +2.4 V in 49 steps. The slope of current versus voltage gives conductance. One-sided conduction suggests a junction. Forward voltage is interpolated at 0.5 mA when available. Below that, a sufficiently strong knee can be reported at the measured endpoint.
+- For low DC current the AD3 applies a 0–2 V step. The software estimates the RC time constant from the middle of the charging curve and divides by 330 Ω. It rejects curves with large residuals.
+
+## Files and limits
+
+Each new run creates a timestamped folder under `%USERPROFILE%\\AD3-Measurements` containing result.txt, sweep.csv, Report.png, Report.pdf and, for step captures, step.csv. Sweep columns include generator setpoints, raw channel averages, corrected component voltage and signed current. The initial rows probe the base response.
+
+This is a bench prototype. Identification uses electrical signatures and cannot recover a manufacturer part number. Resistor fit limits of 20 Ω to 50 kΩ and RC bounds of approximately 9–400 nF are software gates, not guaranteed accuracy ranges. The design targets common resistors and 100 nF ceramics. Lead resistance, contact quality, resistor tolerance, scope loading and noise affect estimates. High forward voltage LEDs can look open. A missing or ambiguous response is reported without forcing a part name.
+
+## Development
+
+Run `py -m unittest -v` for offline checks. The fixtures cover both LED polarities, a weak LED knee, capacitance, saved runs, report generation and cleanup on failure. They do not establish physical accuracy.
+
+**Build-Windows.cmd** optionally builds a Windows executable using PyInstaller in a separate build environment. The resulting dist/AD3-Analyzer.exe still requires the WaveForms runtime. Source launch is available without building.
+
+The Python application was developed with ChatGPT using the Digilent WaveForms SDK, NumPy and Matplotlib. The [Arduino component tester](https://hackaday.io/project/198574-making-of-a-arduino-based-component-tester) inspired the single-socket workflow. This project uses an AD3 and PC with its own Python measurement implementation.
