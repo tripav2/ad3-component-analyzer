@@ -1,85 +1,79 @@
 # AD3 Component Analyzer
 
-A Python desktop instrument for identifying loose electronic components with a Digilent Analog Discovery 3, a breadboard and two fixed resistors. Insert one part and press **Identify**. The application drives the circuit, captures both scope channels and plots the measured response.
+I kept mixing up loose components in my parts bin, so I built a tester for them. Plug a part into the breadboard socket, hit Identify, and it tells you what it is and measures it. It works with resistors, ceramic capacitors, diodes, LEDs, and 2N3904 transistors.
 
-## Circuit schematic
+It runs on a Digilent Analog Discovery 3 and two fixed resistors (330 Ω and 47 kΩ). The AD3 sweeps voltage through the part, reads the current, and the Python app figures out what the part is from the shape of the curve.
 
-![OrCAD Capture schematic of the Analog Discovery 3, 330 Ω current-sense resistor, 47 kΩ base resistor and three-terminal test socket](docs/schematic.png)
+## Demo
 
-## Run on Windows
+Four bench tests from Dec 26, 2026:
 
-1. Extract the project. If the tester is already wired, keep the existing connections. For a new build, follow the [breadboard wiring table](#breadboard-wiring).
-2. Use desktop Python with Tk, NumPy and Matplotlib, plus Digilent WaveForms with its runtime. If Socket 7 worked on this machine, the same setup should work. For a new Python setup, run `py -m pip install -r requirements.txt`.
-3. Unplug USB before inserting a loose, fully discharged component. Leave all external supplies, V± and DIO disconnected. Never attach a battery, powered board or polarized capacitor.
-4. Close WaveForms, connect the AD3, double-click **Start.cmd** and press **Identify**. Wait for the measurement to finish before disconnecting. Unplug USB before swapping parts.
+| Part | Result | Video |
+| --- | --- | --- |
+| Ceramic capacitor | 98.7 nF | [demo-capacitor.mp4](demos/demo-capacitor.mp4) |
+| Resistor | 334.5 Ω | [demo-resistor.mp4](demos/demo-resistor.mp4) |
+| Silicon diode | Vf 0.57 V | [demo-diode.mp4](demos/demo-diode.mp4) |
+| Green LED | Vf 2.27 V | [demo-led.mp4](demos/demo-led.mp4) |
 
-**Files** opens the current run folder. **Open run** loads a previously saved sweep.csv from this app or Socket 6 or 7. Keep step.csv beside it for capacitor analysis. Reopened data is labeled SAVED and reinterpreted using the current algorithm.
+![Capacitor identified at 98.7 nF](demos/demo-capacitor.jpg)
+![Resistor identified at 334.5 ohms](demos/demo-resistor.jpg)
+![Silicon diode identified, forward voltage 0.57 V](demos/demo-diode.jpg)
+![Green LED identified, forward voltage 2.27 V](demos/demo-led.jpg)
 
-Click the amber trace to inspect the nearest measured sample. On a step capture, **Show I–V** and **Show step** switch views. Cyan shows the source voltage during charging. The PDF and PNG reports keep a light background for printing.
+The capacitor was a 104 (100 nF), so 98.7 nF is about 1.3% off. Good enough to sort parts with.
+
+## Circuit
+
+![Schematic](docs/schematic.png)
+
+## How to run it
+
+You need Windows, Python, and Digilent WaveForms installed.
+
+1. Download the repo (green Code button, Download ZIP) and extract it.
+2. Wire up the breadboard using the table below.
+3. Install the Python packages once: `py -m pip install -r requirements.txt`
+4. Close WaveForms, plug in the AD3, double-click **Start.cmd**.
+5. Put a part in the socket and press **Identify**.
+
+Safety stuff: unplug the USB before swapping parts. Only test loose, discharged components. No batteries, no powered boards, no polarized capacitors. A diode or LED in the socket will see up to 2.4 V in reverse, so make sure it can handle that.
+
+Every run gets saved to `%USERPROFILE%\AD3-Measurements` with the raw data (CSV) and a report (PNG/PDF). The **Files** button opens the latest run folder, and **Open run** lets you reload an old measurement.
 
 ## Breadboard wiring
 
-Use the A–E side of the breadboard. Holes A through E in each numbered row share one connection. Leave both resistors installed when swapping components.
+Use the A-E side of the breadboard. The two resistors stay in permanently, you only swap the part being tested.
 
 | Row | AD3 leads | Fixed resistor | Socket |
 | --- | --- | --- | --- |
-| 5 | W1 at A5, 1+ at B5 | R1 (330 Ω) from C5 to C10 | — |
-| 6 | W2 at A6 | R2 (47 kΩ) from B6 to B11 | — |
-| 10 | 1− at A10, 2+ at B10 | R1 ends at C10 | E10 |
-| 11 | — | R2 ends at B11 | E11 |
-| 12 | 2− at A12, GND at B12 | — | E12 |
+| 5 | W1 at A5, 1+ at B5 | R1 (330 Ω) from C5 to C10 | - |
+| 6 | W2 at A6 | R2 (47 kΩ) from B6 to B11 | - |
+| 10 | 1- at A10, 2+ at B10 | R1 ends at C10 | E10 |
+| 11 | - | R2 ends at B11 | E11 |
+| 12 | 2- at A12, GND at B12 | - | E12 |
 
-## Shared test socket
+Where parts go:
 
-| Part | Socket | Reported quantity |
-| --- | --- | --- |
-| Resistor | E10 and E12 | Resistance from a linear fit |
-| 104 ceramic capacitor | E10 and E12 | Capacitance from the charging curve |
-| Silicon signal diode or low forward voltage LED | E10 and E12, either orientation | Forward voltage, measurement current and polarity |
-| 2N3904 NPN | E10 collector, E11 base, E12 emitter | Collector current at 1.25 V base drive through 47 kΩ |
+- Resistor, capacitor, diode, LED: E10 and E12 (diodes and LEDs work either way around, it reports the polarity). Leave E11 empty.
+- 2N3904: collector E10, base E11, emitter E12. Check your pinout first, it assumes this order.
 
-For two leads, leave E11 empty. E12 is ground. Verify that a diode or LED can tolerate 2.4 V reverse bias. Check the package pinout before inserting a transistor.
+## How it works
 
-## Measurement method
+W1 sweeps from -2.4 V to +2.4 V through the 330 Ω resistor. CH1 measures the drop across that resistor (that gives the current), CH2 measures the voltage across the part. Then:
 
-- W1 drives the component through 330 Ω. CH1 measures the voltage drop across that resistor. CH2 measures the voltage across the component. A zero reading compensates for offsets. Current is the corrected CH1 voltage divided by 330 Ω.
-- W2 varies the drive through 47 kΩ to check for collector current controlled by the centre terminal. An NPN result uses three drive settings. The analyzer assumes a known pinout and does not measure gain.
-- For two leads, the program sweeps W1 from −2.4 to +2.4 V in 49 steps. The slope of current versus voltage gives conductance. One-sided conduction suggests a junction. Forward voltage is interpolated at 0.5 mA when available. Below that, a sufficiently strong knee can be reported at the measured endpoint.
-- For low DC current the AD3 applies a 0–2 V step. The software estimates the RC time constant from the middle of the charging curve and divides by 330 Ω. It rejects curves with large residuals.
+- Straight line I-V = resistor. Slope gives the resistance.
+- Current only flows one way = diode or LED. Forward voltage is read at 0.5 mA.
+- Barely any DC current = probably a capacitor, so it applies a 0-2 V step and gets capacitance from the charging curve (RC time constant / 330 Ω).
+- If driving the middle pin through the 47 kΩ resistor controls a bigger current, it's a transistor. It reports collector current at 1.25 V base drive. It doesn't measure gain.
 
-## Files and limits
+## Limits
 
-Each new run creates a timestamped folder under `%USERPROFILE%\\AD3-Measurements` containing result.txt, sweep.csv, Report.png, Report.pdf and, for step captures, step.csv. Sweep columns include generator setpoints, raw channel averages, corrected component voltage and signed current. The initial rows probe the base response.
+This is a bench prototype for sorting parts, not a lab instrument. It can't tell you a part number. Resistors roughly 20 Ω to 50 kΩ and capacitors around 9-400 nF are the ranges it was built for. Lead resistance, dirty contacts, and noise all affect the numbers a bit. LEDs with a high forward voltage can look like an open circuit. If it can't tell what something is, it says so instead of guessing.
 
-This is a bench prototype. Identification uses electrical signatures and cannot recover a manufacturer part number. Resistor fit limits of 20 Ω to 50 kΩ and RC bounds of approximately 9–400 nF are software gates, not guaranteed accuracy ranges. The design targets common resistors and 100 nF ceramics. Lead resistance, contact quality, resistor tolerance, scope loading and noise affect estimates. High forward voltage LEDs can look open. A missing or ambiguous response is reported without forcing a part name.
+## Tests
 
-## Validation
+`py -m unittest -v` runs the offline tests (classification logic, saved runs, report generation). They use fake data, so they check the code, not the measurement accuracy.
 
-These bench tests used an earlier Analog Discovery 3 prototype with a 330 Ω sense resistor.
+There's also a **Build-Windows.cmd** if you want a standalone .exe via PyInstaller. It still needs the WaveForms runtime installed. Running from source is easier.
 
-### Resistance and capacitance
-
-| Part | Nominal | Measured | Deviation from nominal |
-| --- | ---: | ---: | ---: |
-| Resistor (I–V fit) | 1 kΩ | 972.3 Ω | −2.77% |
-| Ceramic capacitor (104), run 1 | 100 nF | 100.3 nF | +0.30% |
-| Ceramic capacitor (104), run 2 | 100 nF | 99.4 nF | −0.60% |
-
-Deviation compares the reading with the marked value. Both component tolerance and measurement uncertainty can affect the result.
-
-### Semiconductor and open-circuit checks
-
-| Device | Test condition | Measured response |
-| --- | --- | --- |
-| Silicon diode | 2 mA forward current | 0.643 V forward drop |
-| Green LED | 2 mA forward current | 2.420 V forward drop |
-| 2N3904 NPN | W2 = 0.90 V | I<sub>C</sub> = 0.721 mA, V<sub>BE</sub> = 0.646 V |
-| 2N3904 NPN | W2 = 1.25 V | I<sub>C</sub> = 1.793 mA, V<sub>BE</sub> = 0.669 V |
-| 2N3904 NPN | W2 = 1.30 V | I<sub>C</sub> = 1.945 mA, V<sub>BE</sub> = 0.672 V |
-| Empty socket | No component connected | Open or low conduction |
-
-For the 2N3904 sweep, W1 stayed at 3.30 V while W2 drove the base through 47 kΩ.
-
-Forward voltage depends on current. These tests used 2 mA for the diode and LED. The current software reports forward voltage at 0.5 mA when available.
-
-
+Built with the Digilent WaveForms SDK, NumPy, and Matplotlib. Inspired by [this Arduino component tester](https://hackaday.io/project/198574-making-of-a-arduino-based-component-tester), but this version runs on an AD3 with its own measurement code.
